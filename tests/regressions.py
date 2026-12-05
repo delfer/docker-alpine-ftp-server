@@ -144,7 +144,9 @@ def assert_owners(h, server, credentials):
 
 
 def sessions_and_logs(h, security, driver='json-file'):
-    with h.Server(users=USERS, security=security, extra_args=('--log-driver', driver)) as server:
+    # Concurrent PASV/EPSV sessions compete for randomly selected ports.
+    with h.Server(users=USERS, security=security, extra_args=('--log-driver', driver),
+                  extra_env=('MIN_PORT=21000', 'MAX_PORT=21099')) as server:
         with Client(h, server) as client, follow_logs(h, server) as live:
             client.call('ready')  # First QUIT must not terminate the listener (#15).
             pid = listener_pid(h, server)
